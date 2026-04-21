@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Manager — AI Compliance Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f36;
+            --bg-card-hover: #222845;
+            --border: #2a3150;
+            --border-glow: #3b82f6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.3);
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.1);
+            --error: #ef4444;
+            --error-bg: rgba(239, 68, 68, 0.1);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --gradient-1: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --gradient-danger: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(59, 130, 246, 0.06) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.04) 0%, transparent 50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Navigation */
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 0;
+            margin-bottom: 32px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover { color: var(--text-primary); background: rgba(59, 130, 246, 0.1); }
+        .nav-link.active { color: var(--accent); background: rgba(59, 130, 246, 0.1); }
+
+        /* Header */
+        .header {
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Action Bar */
+        .action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .action-bar h2 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .btn-danger {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--error-bg);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            color: var(--error);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: var(--error);
+        }
+
+        /* Document Table */
+        .doc-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .doc-table thead th {
+            text-align: left;
+            padding: 14px 20px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.2);
+        }
+
+        .doc-table tbody tr {
+            transition: all 0.15s;
+        }
+
+        .doc-table tbody tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .doc-table tbody td {
+            padding: 14px 20px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(42, 49, 80, 0.4);
+        }
+
+        .doc-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .doc-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .doc-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(59, 130, 246, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .doc-filename {
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chunk-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .file-size {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .upload-date {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .delete-btn {
+            background: none;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .delete-btn:hover {
+            color: var(--error);
+            border-color: var(--error);
+            background: var(--error-bg);
+        }
+
+        .delete-btn.deleting {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--gradient-1);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px var(--accent-glow);
+        }
+
+        /* Confirm Dialog */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.show { display: flex; }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            max-width: 420px;
+            width: 90%;
+            animation: modalIn 0.2s ease;
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .modal p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .modal-filename {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--error-bg);
+            border-radius: 6px;
+            font-weight: 600;
+            color: var(--error);
+            font-size: 13px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .btn-cancel {
+            padding: 8px 16px;
+            background: rgba(100, 116, 139, 0.1);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-confirm-delete {
+            padding: 8px 16px;
+            background: var(--gradient-danger);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            color: white;
+            z-index: 200;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            max-width: 400px;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--error); }
+
+        @media (max-width: 768px) {
+            .stats-row { flex-direction: column; }
+            .doc-table { font-size: 13px; }
+            .doc-filename { max-width: 160px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Nav -->
+        <nav class="nav">
+            <a href="/" class="nav-brand">⚡ AI Compliance Assistant</a>
+            <div class="nav-links">
+                <a href="/" class="nav-link">🏠 Home</a>
+                <a href="/documents/manage" class="nav-link active">📁 Documents</a>
+                <a href="/docs" class="nav-link">📡 API</a>
+            </div>
+        </nav>
+
+        <!-- Header -->
+        <div class="header">
+            <h1>📁 Document Manager</h1>
+            <p>View, manage, and delete uploaded compliance documents and their embeddings</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat">
+                <div class="stat-number" id="doc-count">-</div>
+                <div class="stat-label">Documents</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="chunk-count">-</div>
+                <div class="stat-label">Total Chunks</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number" id="total-size">-</div>
+                <div class="stat-label">Total Size</div>
+            </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="action-bar">
+            <h2>Uploaded Documents</h2>
+            <button class="btn-danger" onclick="confirmClearAll()" id="clear-all-btn" style="display:none">
+                🗑️ Clear All
+            </button>
+        </div>
+
+        <!-- Documents Container -->
+        <div id="documents-container">
+            <div class="empty-state">
+                <div class="icon">📭</div>
+                <h3>Loading...</h3>
+                <p>Fetching documents from knowledge base</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="delete-modal">
+        <div class="modal">
+            <h3>⚠️ Delete Document</h3>
+            <p>
+                Are you sure you want to delete<br>
+                <span class="modal-filename" id="modal-filename"></span><br><br>
+                This will permanently remove the file AND all its embeddings from the knowledge base.
+            </p>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+                <button class="btn-confirm-delete" id="confirm-delete-btn" onclick="executeDelete()">
+                    Delete Forever
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clear All Modal -->
+    <div class="modal-overlay" id="clear-modal">
+        <div class="modal">
+            <h3>🚨 Clear Entire Knowledge Base</h3>
+            <p>
+                This will delete <strong>ALL documents</strong> and <strong>ALL embeddings</strong> from the knowledge base.
+                This action cannot be undone.
+            </p>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeClearModal()">Cancel</button>
+                <button class="btn-confirm-delete" onclick="executeClearAll()">Delete Everything</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let pendingDeleteFilename = null;
+
+        document.addEventListener('DOMContentLoaded', loadDocuments);
+
+        async function loadDocuments() {
+            try {
+                const res = await fetch('/documents');
+                const data = await res.json();
+
+                // Update stats
+                document.getElementById('doc-count').textContent = data.total;
+                const totalChunks = data.documents.reduce((sum, d) => sum + d.chunks, 0);
+                document.getElementById('chunk-count').textContent = totalChunks;
+                const totalSize = data.documents.reduce((sum, d) => sum + (d.file_size || 0), 0);
+                document.getElementById('total-size').textContent = formatSize(totalSize);
+
+                // Show/hide clear all button
+                document.getElementById('clear-all-btn').style.display =
+                    data.total > 0 ? 'inline-flex' : 'none';
+
+                const container = document.getElementById('documents-container');
+
+                if (data.total === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="icon">📭</div>
+                            <h3>No Documents Yet</h3>
+                            <p>Upload compliance documents from the home page to get started.</p>
+                            <a href="/" class="btn-primary">← Go to Home</a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let tableHTML = `
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th>Document</th>
+                                <th>Chunks</th>
+                                <th>Size</th>
+                                <th>Uploaded</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                for (const doc of data.documents) {
+                    const uploadDate = doc.uploaded_at
+                        ? new Date(doc.uploaded_at).toLocaleDateString('en-US', {
+                            month: 'short', day: 'numeric', year: 'numeric',
+                            hour: '2-digit', minute: '2-digit'
+                        })
+                        : '—';
+
+                    tableHTML += `
+                        <tr id="row-${encodeURIComponent(doc.filename)}">
+                            <td>
+                                <div class="doc-name">
+                                    <div class="doc-icon">📄</div>
+                                    <span class="doc-filename" title="${doc.filename}">${doc.filename}</span>
+                                </div>
+                            </td>
+                            <td><span class="chunk-badge">🧩 ${doc.chunks}</span></td>
+                            <td><span class="file-size">${formatSize(doc.file_size || 0)}</span></td>
+                            <td><span class="upload-date">${uploadDate}</span></td>
+                            <td>
+                                <button class="delete-btn" onclick="confirmDelete('${doc.filename}')">
+                                    🗑️ Delete
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }
+
+                tableHTML += '</tbody></table>';
+                container.innerHTML = tableHTML;
+
+            } catch (err) {
+                document.getElementById('documents-container').innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">⚠️</div>
+                        <h3>Connection Error</h3>
+                        <p>Could not connect to the server. Is it running?</p>
+                    </div>
+                `;
+            }
+        }
+
+        function confirmDelete(filename) {
+            pendingDeleteFilename = filename;
+            document.getElementById('modal-filename').textContent = filename;
+            document.getElementById('delete-modal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('delete-modal').classList.remove('show');
+            pendingDeleteFilename = null;
+        }
+
+        async function executeDelete() {
+            if (!pendingDeleteFilename) return;
+
+            const filename = pendingDeleteFilename;
+            closeModal();
+
+            // Find and disable the button
+            const row = document.getElementById(`row-${encodeURIComponent(filename)}`);
+            if (row) {
+                const btn = row.querySelector('.delete-btn');
+                if (btn) { btn.classList.add('deleting'); btn.textContent = '⏳ Deleting...'; }
+            }
+
+            try {
+                const res = await fetch(`/documents/${encodeURIComponent(filename)}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    showToast(`✅ Deleted "${filename}" (${data.chunks_deleted} chunks)`, 'success');
+                    // Reload the list
+                    loadDocuments();
+                } else {
+                    showToast(`❌ ${data.detail || 'Delete failed'}`, 'error');
+                    loadDocuments();
+                }
+            } catch (err) {
+                showToast(`❌ Network error: ${err.message}`, 'error');
+                loadDocuments();
+            }
+        }
+
+        function confirmClearAll() {
+            document.getElementById('clear-modal').classList.add('show');
+        }
+
+        function closeClearModal() {
+            document.getElementById('clear-modal').classList.remove('show');
+        }
+
+        async function executeClearAll() {
+            closeClearModal();
+            try {
+                const res = await fetch('/knowledge-base/clear', { method: 'DELETE' });
+                if (res.ok) {
+                    showToast('✅ Knowledge base cleared completely', 'success');
+                    loadDocuments();
+                } else {
+                    showToast('❌ Failed to clear knowledge base', 'error');
+                }
+            } catch (err) {
+                showToast(`❌ Error: ${err.message}`, 'error');
+            }
+        }
+
+        function formatSize(bytes) {
+            if (!bytes || bytes === 0) return '—';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+    </script>
+</body>
+</html>

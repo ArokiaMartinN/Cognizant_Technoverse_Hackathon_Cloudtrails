@@ -1,0 +1,30 @@
+# ============================================
+# AI Regulatory Compliance Assistant
+# Production Dependencies
+# ============================================
+
+# --- Web Framework ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+
+# --- PDF Processing ---
+PyPDF2==3.0.1
+
+# --- Embeddings (Open Source) ---
+sentence-transformers==3.3.1
+
+# --- Vector Database ---
+chromadb==0.5.23
+
+# --- LLM Integration ---
+httpx==0.28.1           # For Ollama HTTP calls
+boto3==1.35.81          # For AWS Bedrock
+
+# --- Data Validation ---
+pydantic==2.10.3
+pydantic-settings==2.7.0
+
+# --- Utilities ---
+tenacity==9.0.0         # Retry logic for LLM calls
+python-dotenv==1.0.1

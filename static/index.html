@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Regulatory Compliance Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a1f36;
+            --bg-card-hover: #222845;
+            --border: #2a3150;
+            --border-glow: #3b82f6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.3);
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.1);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+            --error: #ef4444;
+            --error-bg: rgba(239, 68, 68, 0.1);
+            --gradient-1: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --gradient-2: linear-gradient(135deg, #06b6d4, #3b82f6);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Effect */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.06) 0%, transparent 50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 0 24px;
+        }
+
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .stat-card:hover { border-color: var(--border-glow); }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .stat-icon.blue { background: rgba(59, 130, 246, 0.15); }
+        .stat-icon.green { background: rgba(16, 185, 129, 0.15); }
+        .stat-icon.purple { background: rgba(139, 92, 246, 0.15); }
+
+        .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+        .stat-value { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover { border-color: var(--border-glow); box-shadow: 0 0 30px var(--accent-glow); }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .card-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 40px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .upload-zone.drag-over::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(59, 130, 246, 0.08);
+            border-radius: 12px;
+        }
+
+        .upload-icon {
+            font-size: 36px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .upload-zone p { color: var(--text-secondary); font-size: 14px; }
+        .upload-zone .file-types { color: var(--text-muted); font-size: 12px; margin-top: 8px; }
+
+        .file-input { display: none; }
+
+        /* Selected File */
+        .selected-file {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 10px;
+            margin-top: 16px;
+        }
+
+        .selected-file.show { display: flex; }
+        .selected-file .file-name { flex: 1; font-size: 13px; font-weight: 500; color: var(--text-primary); }
+        .selected-file .file-size { font-size: 12px; color: var(--text-muted); }
+
+        .remove-file {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .remove-file:hover { color: var(--error); background: var(--error-bg); }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 16px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: white;
+        }
+
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px var(--accent-glow); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-secondary {
+            background: var(--gradient-2);
+            color: white;
+        }
+
+        .btn-secondary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(6, 182, 212, 0.3); }
+        .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        /* Loading Spinner */
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .btn.loading .spinner { display: inline-block; }
+        .btn.loading .btn-text { display: none; }
+
+        /* Results Section */
+        .results-section {
+            display: none;
+        }
+
+        .results-section.show { display: block; }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .results-header h2 {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        /* Score Ring */
+        .score-container {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding: 24px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+
+        .score-ring {
+            width: 100px;
+            height: 100px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .score-ring svg { transform: rotate(-90deg); }
+
+        .score-ring .track {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 8;
+        }
+
+        .score-ring .progress {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .score-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .score-details h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+        .score-details p { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+
+        /* Section Result */
+        .section-result {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .section-result:hover { border-color: var(--border-glow); }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .section-status {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .section-status.pass { background: var(--success); box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); }
+        .section-status.fail { background: var(--error); box-shadow: 0 0 8px rgba(239, 68, 68, 0.4); }
+
+        .section-name { flex: 1; font-weight: 600; font-size: 14px; }
+
+        .section-score {
+            font-size: 13px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .section-score.high { color: var(--success); background: var(--success-bg); }
+        .section-score.mid { color: var(--warning); background: var(--warning-bg); }
+        .section-score.low { color: var(--error); background: var(--error-bg); }
+
+        .section-chevron {
+            color: var(--text-muted);
+            transition: transform 0.2s ease;
+            font-size: 12px;
+        }
+
+        .section-result.open .section-chevron { transform: rotate(180deg); }
+
+        .section-body {
+            display: none;
+            padding: 0 20px 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .section-result.open .section-body { display: block; }
+
+        /* Issue Item */
+        .issue-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(42, 49, 80, 0.5);
+        }
+
+        .issue-item:last-child { border-bottom: none; }
+
+        .issue-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            flex-shrink: 0;
+            height: fit-content;
+            margin-top: 2px;
+        }
+
+        .issue-badge.high { color: var(--error); background: var(--error-bg); }
+        .issue-badge.medium { color: var(--warning); background: var(--warning-bg); }
+        .issue-badge.low { color: var(--accent); background: rgba(59, 130, 246, 0.1); }
+
+        .issue-type {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding: 3px 8px;
+            border-radius: 5px;
+            background: rgba(100, 116, 139, 0.1);
+            flex-shrink: 0;
+            height: fit-content;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .issue-text { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+        /* Suggestions */
+        .suggestions-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--success);
+            margin-top: 16px;
+            margin-bottom: 8px;
+        }
+
+        .suggestion-item {
+            font-size: 13px;
+            color: var(--text-secondary);
+            padding: 6px 0 6px 16px;
+            position: relative;
+            line-height: 1.5;
+        }
+
+        .suggestion-item::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--success);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            color: white;
+            z-index: 1000;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            max-width: 400px;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--error); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+            .stats-bar { flex-direction: column; }
+            .header h1 { font-size: 28px; }
+            .score-container { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation -->
+        <nav style="display:flex;align-items:center;justify-content:space-between;padding:16px 0;margin-bottom:8px;border-bottom:1px solid var(--border)">
+            <a href="/" style="display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:var(--text-primary);text-decoration:none">⚡ AI Compliance Assistant</a>
+            <div style="display:flex;gap:8px">
+                <a href="/" style="padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;color:var(--accent);background:rgba(59,130,246,0.1);text-decoration:none">🏠 Home</a>
+                <a href="/documents/manage" style="padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-secondary);text-decoration:none;transition:all 0.2s" onmouseover="this.style.color='#f1f5f9';this.style.background='rgba(59,130,246,0.1)'" onmouseout="this.style.color='#94a3b8';this.style.background='transparent'">📁 Documents</a>
+                <a href="/docs" style="padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-secondary);text-decoration:none;transition:all 0.2s" onmouseover="this.style.color='#f1f5f9';this.style.background='rgba(59,130,246,0.1)'" onmouseout="this.style.color='#94a3b8';this.style.background='transparent'">📡 API</a>
+            </div>
+        </nav>
+
+        <!-- Header -->
+        <header class="header">
+            <div class="header-badge">⚡ Super Agentic AI — 5-Pass Validation</div>
+            <h1>AI Regulatory Compliance Assistant</h1>
+            <p>Upload compliance rules, then validate submissions with multi-pass agentic AI analysis</p>
+        </header>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-icon blue">📚</div>
+                <div>
+                    <div class="stat-label">Knowledge Base</div>
+                    <div class="stat-value" id="kb-count">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">✅</div>
+                <div>
+                    <div class="stat-label">LLM Provider</div>
+                    <div class="stat-value" id="llm-provider" style="font-size:16px">—</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon purple">🔗</div>
+                <div>
+                    <div class="stat-label">Status</div>
+                    <div class="stat-value" id="api-status" style="font-size:16px">Checking...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Grid -->
+        <div class="grid">
+            <!-- Upload Compliance -->
+            <div class="card">
+                <div class="card-title">📥 Upload Compliance Rules</div>
+                <div class="card-desc">Upload regulatory documents (CTD, FDA, EMA guidelines) to build the compliance knowledge base.</div>
+
+                <div class="upload-zone" id="compliance-zone" onclick="document.getElementById('compliance-file').click()">
+                    <span class="upload-icon">📄</span>
+                    <p>Drop your compliance PDF here</p>
+                    <p class="file-types">Supports: PDF (max 50MB)</p>
+                </div>
+                <input type="file" class="file-input" id="compliance-file" accept=".pdf">
+
+                <div class="selected-file" id="compliance-selected">
+                    <span>📎</span>
+                    <span class="file-name" id="compliance-name"></span>
+                    <span class="file-size" id="compliance-size"></span>
+                    <button class="remove-file" onclick="clearFile('compliance')">✕</button>
+                </div>
+
+                <button class="btn btn-primary" id="upload-btn" onclick="uploadCompliance()" disabled>
+                    <div class="spinner"></div>
+                    <span class="btn-text">Upload & Embed Document</span>
+                </button>
+            </div>
+
+            <!-- Check Submission -->
+            <div class="card">
+                <div class="card-title">🔍 Check Submission</div>
+                <div class="card-desc">Upload a submission document to validate against stored compliance rules using agentic AI.</div>
+
+                <div class="upload-zone" id="submission-zone" onclick="document.getElementById('submission-file').click()">
+                    <span class="upload-icon">📋</span>
+                    <p>Drop your submission PDF here</p>
+                    <p class="file-types">Supports: PDF (max 50MB)</p>
+                </div>
+                <input type="file" class="file-input" id="submission-file" accept=".pdf">
+
+                <div class="selected-file" id="submission-selected">
+                    <span>📎</span>
+                    <span class="file-name" id="submission-name"></span>
+                    <span class="file-size" id="submission-size"></span>
+                    <button class="remove-file" onclick="clearFile('submission')">✕</button>
+                </div>
+
+                <button class="btn btn-secondary" id="check-btn" onclick="checkSubmission()" disabled>
+                    <div class="spinner"></div>
+                    <span class="btn-text">Run Compliance Check</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="results-section" id="results-section">
+            <div class="results-header">
+                <h2>📊 Compliance Report</h2>
+            </div>
+
+            <!-- Score -->
+            <div class="score-container">
+                <div class="score-ring">
+                    <svg viewBox="0 0 120 120" width="100" height="100">
+                        <circle class="track" cx="60" cy="60" r="50"></circle>
+                        <circle class="progress" id="score-progress" cx="60" cy="60" r="50"
+                            stroke-dasharray="314" stroke-dashoffset="314"></circle>
+                    </svg>
+                    <div class="score-text" id="score-value">0</div>
+                </div>
+                <div class="score-details">
+                    <h3 id="score-label">Compliance Score</h3>
+                    <p id="report-summary">Analyzing...</p>
+                </div>
+            </div>
+
+            <!-- Section Results -->
+            <div id="sections-container"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = '';  // Same origin
+
+        // ── Init ──
+        document.addEventListener('DOMContentLoaded', () => {
+            checkHealth();
+            setupDragDrop('compliance');
+            setupDragDrop('submission');
+            setupFileInputs();
+        });
+
+        // ── Health Check ──
+        async function checkHealth() {
+            try {
+                const res = await fetch(`${API_BASE}/health`);
+                const data = await res.json();
+                document.getElementById('api-status').textContent = data.status === 'healthy' ? 'Online' : 'Offline';
+                document.getElementById('api-status').style.color = data.status === 'healthy' ? '#10b981' : '#ef4444';
+                document.getElementById('kb-count').textContent = data.vector_db?.total_documents || 0;
+                document.getElementById('llm-provider').textContent = data.llm_provider?.toUpperCase() || '—';
+            } catch {
+                document.getElementById('api-status').textContent = 'Offline';
+                document.getElementById('api-status').style.color = '#ef4444';
+            }
+        }
+
+        // ── File Handling ──
+        function setupFileInputs() {
+            document.getElementById('compliance-file').addEventListener('change', (e) => {
+                handleFileSelect(e.target.files[0], 'compliance');
+            });
+            document.getElementById('submission-file').addEventListener('change', (e) => {
+                handleFileSelect(e.target.files[0], 'submission');
+            });
+        }
+
+        function handleFileSelect(file, type) {
+            if (!file) return;
+            if (!file.name.toLowerCase().endsWith('.pdf')) {
+                showToast('Only PDF files are supported', 'error');
+                return;
+            }
+
+            document.getElementById(`${type}-name`).textContent = file.name;
+            document.getElementById(`${type}-size`).textContent = formatSize(file.size);
+            document.getElementById(`${type}-selected`).classList.add('show');
+
+            const btnId = type === 'compliance' ? 'upload-btn' : 'check-btn';
+            document.getElementById(btnId).disabled = false;
+        }
+
+        function clearFile(type) {
+            document.getElementById(`${type}-file`).value = '';
+            document.getElementById(`${type}-selected`).classList.remove('show');
+            const btnId = type === 'compliance' ? 'upload-btn' : 'check-btn';
+            document.getElementById(btnId).disabled = true;
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(1) + ' MB';
+        }
+
+        // ── Drag & Drop ──
+        function setupDragDrop(type) {
+            const zone = document.getElementById(`${type}-zone`);
+            ['dragenter', 'dragover'].forEach(e => {
+                zone.addEventListener(e, (ev) => { ev.preventDefault(); zone.classList.add('drag-over'); });
+            });
+            ['dragleave', 'drop'].forEach(e => {
+                zone.addEventListener(e, (ev) => { ev.preventDefault(); zone.classList.remove('drag-over'); });
+            });
+            zone.addEventListener('drop', (ev) => {
+                const file = ev.dataTransfer.files[0];
+                if (file) {
+                    document.getElementById(`${type}-file`).files = ev.dataTransfer.files;
+                    handleFileSelect(file, type);
+                }
+            });
+        }
+
+        // ── Upload Compliance ──
+        async function uploadCompliance() {
+            const file = document.getElementById('compliance-file').files[0];
+            if (!file) return;
+
+            const btn = document.getElementById('upload-btn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const res = await fetch(`${API_BASE}/upload-compliance`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    showToast(`✅ Embedded ${data.total_chunks} chunks from "${data.filename}"`, 'success');
+                    clearFile('compliance');
+                    checkHealth();  // Refresh stats
+                } else {
+                    showToast(`❌ ${data.detail || 'Upload failed'}`, 'error');
+                }
+            } catch (err) {
+                showToast(`❌ Network error: ${err.message}`, 'error');
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+
+        // ── Check Submission ──
+        async function checkSubmission() {
+            const file = document.getElementById('submission-file').files[0];
+            if (!file) return;
+
+            const btn = document.getElementById('check-btn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const res = await fetch(`${API_BASE}/check-submission`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    showToast('✅ Compliance check complete!', 'success');
+                    renderResults(data);
+                } else {
+                    showToast(`❌ ${data.detail || 'Check failed'}`, 'error');
+                }
+            } catch (err) {
+                showToast(`❌ Network error: ${err.message}`, 'error');
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+
+        // ── Render Results ──
+        function renderResults(report) {
+            const section = document.getElementById('results-section');
+            section.classList.add('show');
+
+            // Score Ring
+            const score = Math.round(report.compliance_score || 0);
+            const progress = document.getElementById('score-progress');
+            const circumference = 314;
+            const offset = circumference - (score / 100) * circumference;
+
+            let color = '#10b981';
+            if (score < 50) color = '#ef4444';
+            else if (score < 75) color = '#f59e0b';
+
+            progress.style.stroke = color;
+            progress.style.strokeDashoffset = offset;
+            document.getElementById('score-value').textContent = score;
+            document.getElementById('score-value').style.color = color;
+
+            // Label
+            let label = 'Excellent Compliance';
+            if (score < 50) label = 'Critical Issues Found';
+            else if (score < 75) label = 'Needs Improvement';
+            document.getElementById('score-label').textContent = label;
+
+            // Summary
+            document.getElementById('report-summary').textContent =
+                report.summary || `Analyzed ${report.total_sections} sections. Score: ${score}/100.`;
+
+            // Sections
+            const container = document.getElementById('sections-container');
+            container.innerHTML = '';
+
+            if (report.sections) {
+                report.sections.forEach((sec, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'section-result';
+
+                    const scoreClass = sec.compliance_score >= 75 ? 'high' : sec.compliance_score >= 50 ? 'mid' : 'low';
+                    const statusClass = sec.is_compliant ? 'pass' : 'fail';
+
+                    let issuesHTML = '';
+                    if (sec.issues && sec.issues.length) {
+                        issuesHTML = sec.issues.map(issue => `
+                            <div class="issue-item">
+                                <span class="issue-badge ${issue.severity}">${issue.severity}</span>
+                                <span class="issue-type">${issue.type}</span>
+                                <span class="issue-text">${issue.description}</span>
+                            </div>
+                        `).join('');
+                    } else {
+                        issuesHTML = '<p style="color:var(--success);font-size:13px;padding:8px 0">✅ No issues found</p>';
+                    }
+
+                    let suggestionsHTML = '';
+                    if (sec.suggestions && sec.suggestions.length) {
+                        suggestionsHTML = `
+                            <div class="suggestions-title">💡 Suggestions</div>
+                            ${sec.suggestions.map(s => `<div class="suggestion-item">${s}</div>`).join('')}
+                        `;
+                    }
+
+                    div.innerHTML = `
+                        <div class="section-header" onclick="this.parentElement.classList.toggle('open')">
+                            <div class="section-status ${statusClass}"></div>
+                            <span class="section-name">${sec.section}</span>
+                            <span class="section-score ${scoreClass}">${sec.compliance_score}/100</span>
+                            <span class="section-chevron">▼</span>
+                        </div>
+                        <div class="section-body">
+                            ${sec.section_summary ? `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;padding-top:12px">${sec.section_summary}</p>` : ''}
+                            ${issuesHTML}
+                            ${suggestionsHTML}
+                        </div>
+                    `;
+
+                    container.appendChild(div);
+                });
+            }
+
+            // Cross-Reference Results
+            if (report.cross_reference) {
+                const xr = report.cross_reference;
+                const xrDiv = document.createElement('div');
+                xrDiv.style.cssText = 'background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-top:20px';
+
+                let xrContent = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:18px">🔗</span><h3 style="font-size:16px;font-weight:700">Cross-Reference Analysis</h3></div>';
+
+                if (xr.structural_assessment) {
+                    xrContent += `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">${xr.structural_assessment}</p>`;
+                }
+
+                if (xr.missing_sections && xr.missing_sections.length) {
+                    xrContent += '<div style="margin-bottom:12px"><span style="font-size:12px;font-weight:700;color:#f59e0b">Missing Sections:</span>';
+                    xr.missing_sections.forEach(s => {
+                        xrContent += `<div style="font-size:13px;color:var(--text-secondary);padding:4px 0 4px 16px">⚠️ ${s}</div>`;
+                    });
+                    xrContent += '</div>';
+                }
+
+                if (xr.cross_reference_issues && xr.cross_reference_issues.length) {
+                    xr.cross_reference_issues.forEach(issue => {
+                        xrContent += `<div class="issue-item" style="display:flex;gap:12px;padding:8px 0;border-bottom:1px solid rgba(42,49,80,0.5)">
+                            <span class="issue-badge ${issue.severity}">${issue.severity}</span>
+                            <span class="issue-type">${issue.type}</span>
+                            <span class="issue-text">${issue.description}</span>
+                        </div>`;
+                    });
+                }
+
+                if (xr.consistency_score !== undefined) {
+                    const csColor = xr.consistency_score >= 75 ? '#10b981' : xr.consistency_score >= 50 ? '#f59e0b' : '#ef4444';
+                    xrContent += `<div style="margin-top:12px;font-size:13px;font-weight:600">Consistency Score: <span style="color:${csColor}">${xr.consistency_score}/100</span></div>`;
+                }
+
+                xrDiv.innerHTML = xrContent;
+                container.appendChild(xrDiv);
+            }
+
+            // Analysis Depth Badge
+            if (report.analysis_depth) {
+                const depthDiv = document.createElement('div');
+                const depthLabels = {
+                    'super_agentic': '⚡ Quick Scan',
+                    'super_agentic_with_deep_dive': '🔬 Quick Scan + Deep Dive',
+                    'super_agentic_full_verification': '🛡️ Full Verification (5-Pass)'
+                };
+                const depthLabel = depthLabels[report.analysis_depth] || report.analysis_depth;
+                depthDiv.style.cssText = 'margin-top:16px;padding:12px 16px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:10px;font-size:13px;color:var(--accent);font-weight:600;text-align:center';
+                depthDiv.textContent = `Analysis Depth: ${depthLabel}`;
+                container.appendChild(depthDiv);
+            }
+
+            // Scroll to results
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ── Toast ──
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+    </script>
+</body>
+</html>
